@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Xatosiz Flappy Game</title>
+    <style>
+        body { margin: 0; padding: 0; overflow: hidden; background: #70c5ce; font-family: sans-serif; display: flex; align-items: center; justify-content: center; height: 100vh; touch-action: none; }
+        canvas { background: #70c5ce; border: 5px solid #fff; box-shadow: 0 0 20px rgba(0,0,0,0.2); max-width: 100%; height: auto; }
+        #msg { position: absolute; top: 20%; color: white; font-size: 24px; text-align: center; text-shadow: 2px 2px #000; pointer-events: none; }
+    </style>
+</head>
+<body>
+
+    <div id="msg">O'yinni boshlash uchun ekranga bosing<br>yoki Probelni bosing</div>
+    <canvas id="gameCanvas"></canvas>
+
+<script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+    const msg = document.getElementById("msg");
+
+    canvas.width = 320;
+    canvas.height = 480;
+
+    // O'yin o'zgaruvchilari
+    let birdY = 200;
+    let birdVelocity = 0;
+    let birdGravity = 0.25;
+    let birdJump = -4.5;
+    let score = 0;
+    let gameStarted = false;
+    let pipes = [];
+    const pipeWidth = 50;
+    const pipeGap = 120;
+
+    // O'yinni boshlash funksiyasi
+    function startGame() {
+        if (!gameStarted) {
+            gameStarted = true;
+            msg.style.display = "none";
+            pipes = [];
+            score = 0;
+            birdY = 200;
+            birdVelocity = 0;
+            addPipe();
+        }
+        birdVelocity = birdJump;
+    }
+
+    // To'siq qo'shish
+    function addPipe() {
+        let height = Math.floor(Math.random() * (canvas.height - pipeGap - 100)) + 50;
+        pipes.push({
+            x: canvas.width,
+            y: height
+        });
+    }
+
+    // Boshqaruv (Klaviatura va Sichqoncha/Sensor)
+    window.addEventListener("keydown", (e) => { if(e.code === "Space" || e.key === "w") startGame(); });
+    window.addEventListener("mousedown", startGame);
+    window.addEventListener("touchstart", (e) => { e.preventDefault(); startGame(); });
+
+    function update() {
+        if (!gameStarted) return;
+
+        birdVelocity += birdGravity;
+        birdY += birdVelocity;
+
+        // To'siqlar harakati
+        for (let i = pipes.length - 1; i >= 0; i--) {
+            pipes[i].x -= 2;
+
+            // To'qnashuvni tekshirish
+            if (
+                (birdY < pipes[i].y || birdY > pipes[i].y + pipeGap) &&
+                (30 + 20 > pipes[i].x && 30 < pipes[i].x + pipeWidth)
+            ) {
+                resetGame();
+            }
+
+            // Ball hisoblash
+            if (pipes[i].x === 30) {
+                score++;
+            }
+
+            // Eskirgan to'siqlarni o'chirish
+            if (pipes[i].x < -pipeWidth) {
+                pipes.splice(i, 1);
+                addPipe();
+            }
+        }
+
+        // Yer va shiftga urilish
+        if (birdY > canvas.height || birdY < 0) {
+            resetGame();
+        }
+    }
+
+    function resetGame() {
+        alert("O'yin tugadi! Ball: " + score);
+        gameStarted = false;
+        msg.style.display = "block";
+        birdY = 200;
+        birdVelocity = 0;
+        pipes = [];
+    }
+
+    function draw() {
+        // Fon
+        ctx.fillStyle = "#70c5ce";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        // To'siqlar
+        ctx.fillStyle = "#2ecc71";
+        pipes.forEach(p => {
+            ctx.fillRect(p.x, 0, pipeWidth, p.y); // Tepasi
+            ctx.fillRect(p.x, p.y + pipeGap, pipeWidth, canvas.height); // Pasti
+        });
+
+        // Qush (Sariq kvadrat)
+        ctx.fillStyle = "#f1c40f";
+        ctx.fillRect(30, birdY, 20, 20);
+
+        // Ball
+        ctx.fillStyle = "white";
+        ctx.font = "30px Arial";
+        ctx.fillText(score, canvas.width / 2 - 10, 50);
+    }
+
+    function loop() {
+        update();
+        draw();
+        requestAnimationFrame(loop);
+    }
+
+    loop();
+</script>
+</body>
+</html>
